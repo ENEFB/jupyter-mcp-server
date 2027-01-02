@@ -99,6 +99,23 @@ async def test_a_waiting_run_keeps_the_sandbox_it_was_sent_to(extension):
 
 
 @pytest.mark.asyncio
+async def test_a_waiting_run_is_refused_when_its_sandbox_was_replaced(extension):
+    client = extension.sandboxes.get_active()
+    calls = [
+        asyncio.create_task(extension.intercept_execute_code(code, timeout=10)) for code in "xy"
+    ]
+    await _started(client)
+    replacement = Client("a")
+    extension.sandboxes._sandboxes["a"] = replacement
+    client.release.set()
+
+    first, second = await asyncio.gather(*calls, return_exceptions=True)
+    assert first == ["x on a\n"]
+    assert isinstance(second, ValueError) and "did not run" in str(second)
+    assert not replacement.started.is_set()
+
+
+@pytest.mark.asyncio
 async def test_a_cancelled_call_leaves_the_sandbox_busy_until_its_run_ends(extension):
     client = extension.sandboxes.get_active()
     call = asyncio.create_task(extension.intercept_execute_code("x", timeout=10))

@@ -333,7 +333,9 @@ class SandboxesExtension(JupyterMCPExtension):
             # run ahead has a timeout of its own, so there is none on the wait.
             await wait_for_code_sandbox_idle(sandbox, max_wait_seconds=math.inf)
             execution = asyncio.create_task(
-                asyncio.to_thread(self._manager.execute_on, sandbox_name, code, timeout)
+                asyncio.to_thread(
+                    self._manager.execute_on, sandbox_name, sandbox, code, timeout
+                )
             )
             track_pending_execution(sandbox, execution)
             interrupt_when_cancelled(sandbox)
